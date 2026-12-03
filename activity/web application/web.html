@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Productivity App</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial;background:#f1f5f9;color:#1e293b}
+header{background:#4338ca;color:white;text-align:center;padding:25px}
+nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;background:white;padding:15px}
+nav button,.btn{background:#4338ca;color:white;border:0;padding:10px 15px;border-radius:6px;cursor:pointer}
+nav button:hover,.btn:hover{background:#312e81}
+.container{max-width:1000px;margin:25px auto;padding:15px}
+section{display:none;background:white;padding:22px;border-radius:10px;margin-bottom:20px}
+section.active{display:block}
+h2{margin-bottom:18px;color:#4338ca}
+input,textarea,select{width:100%;padding:11px;margin:7px 0;border:1px solid #cbd5e1;border-radius:6px}
+textarea{resize:vertical}
+form{margin-bottom:20px}
+.item{background:#f8fafc;border:1px solid #e2e8f0;padding:14px;margin:10px 0;border-radius:7px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item button{padding:7px 10px;margin:3px;border:0;border-radius:5px;color:white;cursor:pointer}
+.delete{background:#dc2626}
+.edit{background:#2563eb}
+.done{background:#16a34a}
+.completed{text-decoration:line-through;color:gray}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat{background:#eef2ff;padding:20px;text-align:center;border-radius:8px}
+.stat h3{font-size:25px;color:#4338ca}
+.small{font-size:13px;color:#64748b;margin-top:5px}
+@media(max-width:600px){
+.stats{grid-template-columns:1fr}
+.item{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Student Productivity App</h1>
+<p>Manage Tasks, Expenses, Notes, Study, Habits and Attendance</p>
+</header>
+
+<nav>
+<button onclick="show('todo')">To-Do</button>
+<button onclick="show('expense')">Expenses</button>
+<button onclick="show('notes')">Notes</button>
+<button onclick="show('study')">Study Planner</button>
+<button onclick="show('habit')">Habits</button>
+<button onclick="show('attendance')">Attendance</button>
+</nav>
+
+<div class="container">
+
+<section id="todo" class="active">
+<h2>To-Do List</h2>
+<div class="stats">
+<div class="stat">Total Tasks<h3 id="todoTotal">0</h3></div>
+<div class="stat">Completed<h3 id="todoDone">0</h3></div>
+<div class="stat">Pending<h3 id="todoPending">0</h3></div>
+</div>
+<form id="todoForm">
+<input id="todoInput" placeholder="Enter task" required>
+<button class="btn">Add Task</button>
+</form>
+<div id="todoList"></div>
+</section>
+
+<section id="expense">
+<h2>Expense Tracker</h2>
+<div class="stats">
+<div class="stat">Total Expenses<h3 id="totalExpense">₹0</h3></div>
+<div class="stat">Transactions<h3 id="expenseCount">0</h3></div>
+<div class="stat">Average<h3 id="averageExpense">₹0</h3></div>
+</div>
+<form id="expenseForm">
+<input id="expenseName" placeholder="Expense name" required>
+<input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Amount (₹)" required>
+<select id="expenseCategory">
+<option>Food</option><option>Travel</option>
+<option>Education</option><option>Shopping</option>
+<option>Other</option>
+</select>
+<button class="btn">Add Expense</button>
+</form>
+<div id="expenseList"></div>
+</section>
+
+<section id="notes">
+<h2>Notes Application</h2>
+<form id="noteForm">
+<input id="noteTitle" placeholder="Note title" required>
+<textarea id="noteContent" placeholder="Write your note..." required></textarea>
+<button class="btn">Save Note</button>
+</form>
+<div id="noteList"></div>
+</section>
+
+<section id="study">
+<h2>Study Planner</h2>
+<form id="studyForm">
+<input id="studySubject" placeholder="Subject name" required>
+<input id="studyTopic" placeholder="Topic or chapter" required>
+<input id="studyDate" type="date" required>
+<button class="btn">Add Study Plan</button>
+</form>
+<div id="studyList"></div>
+</section>
+
+<section id="habit">
+<h2>Habit Tracker</h2>
+<form id="habitForm">
+<input id="habitName" placeholder="Enter a habit" required>
+<button class="btn">Add Habit</button>
+</form>
+<div id="habitList"></div>
+</section>
+
+<section id="attendance">
+<h2>Attendance Tracker</h2>
+<form id="attendanceForm">
+<input id="attendanceSubject" placeholder="Subject name" required>
+<select id="attendanceStatus">
+<option value="Present">Present</option>
+<option value="Absent">Absent</option>
+</select>
+<button class="btn">Mark Attendance</button>
+</form>
+<div class="stats">
+<div class="stat">Present<h3 id="presentCount">0</h3></div>
+<div class="stat">Absent<h3 id="absentCount">0</h3></div>
+<div class="stat">Percentage<h3 id="attendancePercent">0%</h3></div>
+</div>
+<div id="attendanceList"></div>
+</section>
+
+</div>
+
+<script>
+// Data storage
+const data = {};
+["todo","expense","notes","study","habit","attendance"].forEach(key=>{
+try{data[key]=JSON.parse(localStorage.getItem(key))||[]}
+catch{data[key]=[]}
+});
+
+function save(key){
+localStorage.setItem(key,JSON.stringify(data[key]));
+}
+
+function show(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+// Safe text display
+function el(tag,text){
+const node=document.createElement(tag);
+node.textContent=text;
+return node;
+}
+
+function createButton(text,cls,callback){
+const b=el("button",text);
+b.className=cls;
+b.onclick=callback;
+return b;
+}
+
+function card(container,content,buttons=[]){
+const box=document.createElement("div");
+box.className="item";
+const info=document.createElement("div");
+info.appendChild(content);
+box.append(info);
+const actions=document.createElement("div");
+buttons.forEach(b=>actions.append(b));
+box.append(actions);
+container.append(box);
+}
+
+function removeItem(key,id,render){
+if(confirm("Delete this record?")){
+data[key]=data[key].filter(x=>x.id!==id);
+save(key);render();
+}
+}
+
+function editItem(key,item,fields,render){
+const values=fields.map(f=>prompt("Enter "+f,item[f]));
+if(values.some(v=>v===null))return;
+if(values.some(v=>!v.trim()))return alert("Fields cannot be empty");
+fields.forEach((f,i)=>item[f]=values[i].trim());
+save(key);render();
+}
+
+// TO-DO LIST
+const todoForm=document.getElementById("todoForm");
+todoForm.onsubmit=e=>{
+e.preventDefault();
+data.todo.push({id:Date.now(),name:todoInput.value,done:false});
+save("todo");todoForm.reset();renderTodo();
+};
+
+function renderTodo(){
+todoList.innerHTML="";
+let done=data.todo.filter(x=>x.done).length;
+todoTotal.textContent=data.todo.length;
+todoDone.textContent=done;
+todoPending.textContent=data.todo.length-done;
+
+data.todo.forEach(t=>{
+const name=el("span",t.name);
+if(t.done)name.className="completed";
+card(todoList,name,[
+createButton(t.done?"Undo":"Done","done",()=>{
+t.done=!t.done;save("todo");renderTodo();
+}),
+createButton("Edit","edit",()=>{
+const v=prompt("Edit task",t.name);
+if(v&&v.trim()){t.name=v.trim();save("todo");renderTodo()}
+}),
+createButton("Delete","delete",()=>removeItem("todo",t.id,renderTodo))
+]);
+});
+}
+
+// EXPENSE TRACKER
+expenseForm.onsubmit=e=>{
+e.preventDefault();
+data.expense.push({
+id:Date.now(),
+name:expenseName.value,
+amount:Number(expenseAmount.value),
+category:expenseCategory.value
+});
+save("expense");expenseForm.reset();renderExpense();
+};
+
+function renderExpense(){
+expenseList.innerHTML="";
+let total=data.expense.reduce((s,x)=>s+x.amount,0);
+totalExpense.textContent="₹"+total.toFixed(2);
+expenseCount.textContent=data.expense.length;
+averageExpense.textContent="₹"+(data.expense.length?total/data.expense.length:0).toFixed(2);
+
+data.expense.forEach(x=>{
+const info=el("div",`${x.name} | ${x.category} | ₹${x.amount.toFixed(2)}`);
+card(expenseList,info,[
+createButton("Edit","edit",()=>{
+const n=prompt("Expense name",x.name);
+const a=prompt("Amount",x.amount);
+if(n===null||a===null)return;
+if(!n.trim()||!Number.isFinite(Number(a))||Number(a)<=0)return alert("Invalid values");
+x.name=n.trim();x.amount=Number(a);save("expense");renderExpense();
+}),
+createButton("Delete","delete",()=>removeItem("expense",x.id,renderExpense))
+]);
+});
+}
+
+// NOTES APPLICATION
+noteForm.onsubmit=e=>{
+e.preventDefault();
+data.notes.push({id:Date.now(),title:noteTitle.value,content:noteContent.value});
+save("notes");noteForm.reset();renderNotes();
+};
+
+function renderNotes(){
+noteList.innerHTML="";
+data.notes.forEach(n=>{
+const info=document.createElement("div");
+info.append(el("h3",n.title),el("p",n.content));
+card(noteList,info,[
+createButton("Edit","edit",()=>{
+const title=prompt("Title",n.title);
+const content=prompt("Content",n.content);
+if(title===null||content===null)return;
+if(!title.trim()||!content.trim())return alert("Fields cannot be empty");
+n.title=title.trim();n.content=content;
+save("notes");renderNotes();
+}),
+createButton("Delete","delete",()=>removeItem("notes",n.id,renderNotes))
+]);
+});
+}
+
+// STUDY PLANNER
+studyForm.onsubmit=e=>{
+e.preventDefault();
+data.study.push({
+id:Date.now(),subject:studySubject.value,
+topic:studyTopic.value,date:studyDate.value
+});
+save("study");studyForm.reset();renderStudy();
+};
+
+function renderStudy(){
+studyList.innerHTML="";
+data.study.forEach(s=>{
+const info=el("div",`${s.subject} | ${s.topic} | Deadline: ${s.date}`);
+card(studyList,info,[
+createButton("Edit","edit",()=>editItem("study",s,["subject","topic","date"],renderStudy)),
+createButton("Delete","delete",()=>removeItem("study",s.id,renderStudy))
+]);
+});
+}
+
+// HABIT TRACKER
+habitForm.onsubmit=e=>{
+e.preventDefault();
+data.habit.push({id:Date.now(),name:habitName.value,done:false});
+save("habit");habitForm.reset();renderHabits();
+};
+
+function renderHabits(){
+habitList.innerHTML="";
+data.habit.forEach(h=>{
+const name=el("span",h.name+(h.done?" ✓ Completed":""));
+card(habitList,name,[
+createButton(h.done?"Undo":"Complete","done",()=>{
+h.done=!h.done;save("habit");renderHabits();
+}),
+createButton("Edit","edit",()=>{
+const v=prompt("Edit habit",h.name);
+if(v&&v.trim()){h.name=v.trim();save("habit");renderHabits()}
+}),
+createButton("Delete","delete",()=>removeItem("habit",h.id,renderHabits))
+]);
+});
+}
+
+// ATTENDANCE TRACKER
+attendanceForm.onsubmit=e=>{
+e.preventDefault();
+data.attendance.push({
+id:Date.now(),
+subject:attendanceSubject.value,
+status:attendanceStatus.value,
+date:new Date().toLocaleDateString()
+});
+save("attendance");attendanceForm.reset();renderAttendance();
+};
+
+function renderAttendance(){
+attendanceList.innerHTML="";
+const present=data.attendance.filter(a=>a.status==="Present").length;
+const absent=data.attendance.length-present;
+const percent=data.attendance.length?
+(present/data.attendance.length*100):0;
+
+presentCount.textContent=present;
+absentCount.textContent=absent;
+attendancePercent.textContent=percent.toFixed(1)+"%";
+
+data.attendance.forEach(a=>{
+const info=el("div",`${a.subject} | ${a.status} | ${a.date}`);
+card(attendanceList,info,[
+createButton("Edit","edit",()=>{
+const subject=prompt("Subject",a.subject);
+if(subject===null)return;
+if(!subject.trim())return alert("Subject cannot be empty");
+a.subject=subject.trim();
+a.status=a.status==="Present"?"Absent":"Present";
+save("attendance");renderAttendance();
+}),
+createButton("Delete","delete",()=>removeItem("attendance",a.id,renderAttendance))
+]);
+});
+}
+
+// Initial rendering
+renderTodo();
+renderExpense();
+renderNotes();
+renderStudy();
+renderHabits();
+renderAttendance();
+</script>
+
+</body>
+</html>
